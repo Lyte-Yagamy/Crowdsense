@@ -1,11 +1,23 @@
 import express from 'express' ;
+import mongoose from 'mongoose';
+import dns from 'dns';
+
+dns.setServers([
+    '1.1.1.1',
+    '8.8.8.8'
+])
 
 const app = express();
 
 app.use(express.json()); // reads JSON request bodies
 
 app.get('/api/health', (req, res) => {
-    res.json({ status: 'okay' , time: new Date().toISOString() });
+    const dbUp = mongoose.connection.readyState === 1; //1 = connected
+    res.status(dbUp? 200 : 503).json({
+        status: dbUp? 'ok' : 'degraded',
+        database: dbUp? 'connected' : 'disconnected',
+        time: new Date().toISOString(),
+    });
 });
 
 // it runs whenever none of the above routes is matched
