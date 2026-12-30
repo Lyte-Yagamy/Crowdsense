@@ -8,5 +8,5 @@ await connectDB(); // don't accept the requests untill the database is ready
 
 app.listen(PORT, (error) => {
     if(error) throw error;
-    console.log('Server running on http://localhost:${PORT}');
+    console.log('Server running on http://localhost: ${PORT}');
 });

@@ -1,5 +1,6 @@
 import express from 'express' ;
 import mongoose from 'mongoose';
+import authRoutes from './routes/authRoutes.js';
 import dns from 'dns';
 
 dns.setServers([
@@ -19,6 +20,8 @@ app.get('/api/health', (req, res) => {
         time: new Date().toISOString(),
     });
 });
+
+app.use('/api/auth', authRoutes);
 
 // it runs whenever none of the above routes is matched
 
