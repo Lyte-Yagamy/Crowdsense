@@ -1,7 +1,11 @@
 import { Router } from 'express';
-import { register } from '../controllers/authController.js';
+import { register, login, me } from '../controllers/authController.js';
+import { requireAuth } from '../middleware/requireauth.js';
 
 const router = Router();
 router.post('/register', register);
+router.post('/login', login);
+router.get('/me', requireAuth, me);
 
 export default router;
+

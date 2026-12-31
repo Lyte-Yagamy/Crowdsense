@@ -1,6 +1,11 @@
+import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
 import User from '../models/User.js';
-import { registerSchema } from '../validators/auth.js';
+import { registerSchema, loginSchema} from '../validators/auth.js';
+
+//Dummy hash is useful when the user enters the email which doesnt exist so that we can check password and give same time of error
+const DUMMY_HASH = await bcrypt.hash('dummy-password',12);
+
 
 export async function register(req, res){
     const result = registerSchema.safeParse(req.body);
@@ -23,4 +28,31 @@ export async function register(req, res){
         }
         throw err; // Express 5 passes this to your error handler 
     }
+}
+
+export async function login(req,res){
+ const result = loginSchema.safeParse(req.body);
+ if(!result.success) return res.status(400).json({error: 'Invalid Input'});
+
+ const { email, password} = result.data;
+ const user = await User.findOne({email}).select('+passwordHash');
+ const matches = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
+
+ if(!user || !matches){
+    return res.status(401).json({error: 'Invalid email or password'});
+ }
+
+ const accessToken = jwt.sign(
+    {sub: user.id, role:user.role},
+    process.env.JWT_ACCESS_SECRET,
+    {expiresIn: '15m'}
+);
+
+res.json({ accessToken});
+}
+
+export async function me(req,res){
+const user = await User.findbyId(req.user.id);
+if(!user) return res.status(404).json({error: 'User not found'});
+res.json({id: user.id, name: user.name, email: user.email, role: user.role});
 }
