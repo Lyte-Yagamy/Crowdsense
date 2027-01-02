@@ -1,3 +1,4 @@
+import cookieParser from 'cookie-parser';
 import express from 'express' ;
 import mongoose from 'mongoose';
 import authRoutes from './routes/authRoutes.js';
@@ -11,6 +12,8 @@ dns.setServers([
 const app = express();
 
 app.use(express.json()); // reads JSON request bodies
+
+app.use(cookieParser());
 
 app.get('/api/health', (req, res) => {
     const dbUp = mongoose.connection.readyState === 1; //1 = connected

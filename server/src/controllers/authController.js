@@ -1,4 +1,5 @@
-import jwt from 'jsonwebtoken';
+import Session from '../models/Session.js';
+import { sendTokens, hashToken, cookieOptions } from '../utils/session.js';
 import bcrypt from 'bcrypt';
 import User from '../models/User.js';
 import { registerSchema, loginSchema} from '../validators/auth.js';
@@ -41,18 +42,41 @@ export async function login(req,res){
  if(!user || !matches){
     return res.status(401).json({error: 'Invalid email or password'});
  }
-
- const accessToken = jwt.sign(
-    {sub: user.id, role:user.role},
-    process.env.JWT_ACCESS_SECRET,
-    {expiresIn: '15m'}
-);
-
-res.json({ accessToken});
+    await sendTokens(res, user);
 }
 
 export async function me(req,res){
 const user = await User.findById(req.user.id);
 if(!user) return res.status(404).json({error: 'User not found'});
 res.json({id: user.id, name: user.name, email: user.email, role: user.role});
+}
+
+export async function refresh(req, res){
+    const token = req.cookies.refreshToken;
+    if(!token) return res.status(401).json({ error: 'Login Required'});
+    const tokenHash = hashToken(token);
+
+    //find and revoke in one operation so a token cant be used twice
+    const session = await Session.findOneAndUpdate(
+        { tokenHash, revokedAt: null, expiresAt: { $gt: new Date() } },
+        { revokedAt: new Date() }
+    );
+
+    if(!session){
+        const used = await Session.findOne({ tokenHash});
+        if(used) await Session.updateMany({familyId: used.familyId}, { revokedAt: new Date()});
+        return res.status(401).json({ error: 'Login Required'});
+    }
+    const user = await User.findById(session.userId);
+    if(!user) return res.status(401).json({ error: 'Login Required'});
+    await sendTokens( res, user, session.familyId);
+}
+
+export async function logout(req,res){
+    const token = req.cookies.refreshToken;
+    if(token){
+        await Session.updateOne({ tokenHash: hashToken(token)}, { revokedAt: new Date()});  
+    }
+    res.clearCookie('refreshToken', cookieOptions);
+    res.status(204).end();
 }
