@@ -32,7 +32,7 @@ app.use((req,res) => {
 //Processing error handling middleware
 
 app.use((err, req, res, next) => {
-    console.err(err);
+    console.error(err);
     const status = err.status || 500;
     res.status(status).json({
         error: status<500 ? 'Bad request' : 'Something went wrong',

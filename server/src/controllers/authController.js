@@ -52,7 +52,7 @@ res.json({ accessToken});
 }
 
 export async function me(req,res){
-const user = await User.findbyId(req.user.id);
+const user = await User.findById(req.user.id);
 if(!user) return res.status(404).json({error: 'User not found'});
 res.json({id: user.id, name: user.name, email: user.email, role: user.role});
 }
